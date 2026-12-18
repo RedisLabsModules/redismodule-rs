@@ -1513,6 +1513,7 @@ REDISMODULE_API ssize_t (*RedisModule_BigWriteBufferBudgetInit)(RedisModuleCtx *
 REDISMODULE_API void (*RedisModule_BigWriteBufferBudgetRelease)(RedisModuleCtx *ctx) REDISMODULE_ATTR;
 REDISMODULE_API ssize_t (*RedisModule_SetOpenFilesReservation)(RedisModuleCtx *ctx, size_t reservation) REDISMODULE_ATTR;
 REDISMODULE_API char* (*RedisModule_BigGetDbPath)(RedisModuleCtx *ctx, const char *index_name) REDISMODULE_ATTR;
+REDISMODULE_API int (*RedisModule_BigRmDbPath)(RedisModuleCtx *ctx, const char *index_name) REDISMODULE_ATTR;
 REDISMODULE_API int (*RedisModule_BigRegisterDb)(RedisModuleCtx *ctx, void *db_handle, void **cf_handles, size_t num_cf_handles) REDISMODULE_ATTR;
 REDISMODULE_API int (*RedisModule_BigRegisterDbAddCf)(RedisModuleCtx *ctx, void *db_handle, void *cf_handle) REDISMODULE_ATTR;
 REDISMODULE_API int (*RedisModule_BigUnregisterDb)(RedisModuleCtx *ctx, void *db_handle) REDISMODULE_ATTR;
@@ -1943,6 +1944,7 @@ static int RedisModule_InitAPI(RedisModuleCtx *ctx) {
     REDISMODULE_GET_API(BigWriteBufferBudgetRelease);
     REDISMODULE_GET_API(SetOpenFilesReservation);
     REDISMODULE_GET_API(BigGetDbPath);
+    REDISMODULE_GET_API(BigRmDbPath);
     REDISMODULE_GET_API(BigRegisterDb);
     REDISMODULE_GET_API(BigRegisterDbAddCf);
     REDISMODULE_GET_API(BigUnregisterDb);
