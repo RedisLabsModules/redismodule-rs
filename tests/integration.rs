@@ -145,19 +145,16 @@ fn test_info_handler_multiple_sections() -> Result<()> {
     })
 }
 
-#[allow(unused_must_use)]
 #[test]
-fn test_test_helper_err() -> Result<()> {
-    let mut con = TestConnection::new("hello");
+fn test_error_reply_preserves_utf8_and_sanitizes_control_bytes() -> Result<()> {
+    let mut con = TestConnection::new("test_helper");
 
-    // Make sure embedded nulls do not cause a crash
-    redis::cmd("test_helper.err")
-        .arg(&["\x00\x00"])
-        .query::<()>(&mut con);
-
-    redis::cmd("test_helper.err")
-        .arg(&["no crash\x00"])
-        .query::<()>(&mut con);
+    let err = redis::cmd("test_helper.err")
+        .arg("ERR café\r\nשלום\0\0一😀")
+        .query::<()>(&mut con)
+        .unwrap_err();
+    assert_eq!(err.detail(), Some("café  שלום  一😀"));
+    assert_eq!(redis::cmd("PING").query::<String>(&mut con)?, "PONG");
 
     Ok(())
 }

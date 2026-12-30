@@ -470,10 +470,10 @@ impl Context {
     #[must_use]
     pub fn str_as_legal_resp_string(s: &str) -> CString {
         CString::new(
-            s.chars()
-                .map(|c| match c {
-                    '\r' | '\n' | '\0' => b' ',
-                    _ => c as u8,
+            s.bytes()
+                .map(|b| match b {
+                    b'\r' | b'\n' | b'\0' => b' ',
+                    _ => b,
                 })
                 .collect::<Vec<_>>(),
         )
