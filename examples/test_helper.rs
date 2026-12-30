@@ -27,7 +27,7 @@ fn test_helper_err(ctx: &Context, args: Vec<RedisString>) -> RedisResult {
     let msg = args.get(1).unwrap();
 
     ctx.reply_error_string(msg.try_as_str().unwrap());
-    Ok(().into())
+    Ok(redis_module::RedisValue::NoReply)
 }
 
 fn add_info(ctx: &InfoContext, _for_crash_report: bool) {
