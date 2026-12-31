@@ -28,6 +28,14 @@ impl From<log::Level> for RedisLogLevel {
     }
 }
 
+fn sanitize_log_message(message: &str) -> CString {
+    CString::new(message).unwrap_or_else(|_| {
+        // Replace interior NUL bytes so logging never panics across an FFI boundary.
+        CString::new(message.replace('\0', "\\0"))
+            .expect("sanitized log message contains no interior NUL bytes")
+    })
+}
+
 pub(crate) fn log_internal<L: Into<RedisLogLevel>>(
     ctx: *mut raw::RedisModuleCtx,
     level: L,
@@ -38,7 +46,7 @@ pub(crate) fn log_internal<L: Into<RedisLogLevel>>(
     }
 
     let level = CString::new(level.into().as_ref()).unwrap();
-    let fmt = CString::new(message).unwrap();
+    let fmt = sanitize_log_message(message);
     unsafe {
         raw::RedisModule_Log.expect(NOT_INITIALISED_MESSAGE)(ctx, level.as_ptr(), fmt.as_ptr())
     }
@@ -52,7 +60,7 @@ pub fn log_io_error(io: *mut raw::RedisModuleIO, level: RedisLogLevel, message: 
         return;
     }
     let level = CString::new(level.as_ref()).unwrap();
-    let fmt = CString::new(message).unwrap();
+    let fmt = sanitize_log_message(message);
     unsafe {
         raw::RedisModule_LogIOError.expect(NOT_INITIALISED_MESSAGE)(
             io,
@@ -194,3 +202,31 @@ pub mod standard_log_implementation {
     }
 }
 pub use standard_log_implementation::*;
+
+#[cfg(test)]
+mod tests {
+    use super::sanitize_log_message;
+
+    #[test]
+    fn sanitize_log_message_preserves_messages_without_nul() {
+        let msg = sanitize_log_message("plain redis log message");
+        assert_eq!(msg.to_str().unwrap(), "plain redis log message");
+    }
+
+    #[test]
+    fn sanitize_log_message_escapes_interior_nul_bytes() {
+        let msg = sanitize_log_message("before\0after");
+        assert_eq!(msg.to_str().unwrap(), "before\\0after");
+
+        let multi = sanitize_log_message("\0a\0\0b\0");
+        assert_eq!(multi.to_str().unwrap(), "\\0a\\0\\0b\\0");
+    }
+
+    #[test]
+    fn sanitize_log_message_handles_lossy_binary_redis_key() {
+        let raw_key = [0xff, 0x00, 0xfe, 0x6b];
+        let formatted = format!("processing key={}", String::from_utf8_lossy(&raw_key));
+        let msg = sanitize_log_message(&formatted);
+        assert_eq!(msg.to_str().unwrap(), "processing key=\u{fffd}\\0\u{fffd}k");
+    }
+}
